@@ -1,0 +1,25 @@
+# SPA fallback: serve index.html for any path that isn't a real file/directory.
+# Scoped to /sample/ so it does not affect the rest of public_html.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /sample/
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /sample/index.html [L]
+</IfModule>
+
+# Hashed asset filenames are safe to cache for a long time.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+</IfModule>
+
+# index.html itself must never be cached, or deploys won't be picked up.
+<IfModule mod_headers.c>
+  <FilesMatch "index\.html$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+</IfModule>
