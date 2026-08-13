@@ -28,14 +28,24 @@ Set these under **Settings → Secrets and variables → Actions → New reposit
 
 | Secret | Value |
 | --- | --- |
-| `FTP_SERVER` | `server17213-10344.hostycare.online` |
-| `FTP_USERNAME` | The FTP account username from cPanel (usually `user@yourdomain.com`) |
+| `FTP_SERVER` | `server17213-10344.hostycare.online` (hostname only — no scheme, no port) |
+| `FTP_USERNAME` | `reactDeploy@olympicday.in` |
 | `FTP_PASSWORD` | That FTP account's password |
-| `FTP_SERVER_DIR` | `/public_html/sample/` (must have a trailing slash) |
+| `FTP_SERVER_DIR` | `./` |
 
-Create the FTP account in cPanel under **Files → FTP Accounts**, with its directory
-set to `public_html/sample`. Use a dedicated FTP account rather than your main cPanel
-login so the deploy can only ever write to that one folder.
+Create the FTP account in cPanel under **Files → FTP Accounts**. Use a dedicated
+account rather than your main cPanel login so the deploy can only ever write to
+one folder.
+
+Two things that are easy to get wrong:
+
+- **`FTP_SERVER_DIR` is `./`, not `/public_html/sample/`.** cPanel jails sub-FTP
+  accounts to their configured directory, so after login the FTP root *is*
+  `public_html/sample`. Giving the full path would nest another copy inside it.
+- **Set the Directory field when creating the account, and create the target
+  folder first.** Typing the login name auto-fills Directory with that name, which
+  puts the account outside `public_html` where nothing is web-served. cPanel cannot
+  change an account's directory afterwards — you have to delete and recreate it.
 
 ## Changing the deploy path
 
