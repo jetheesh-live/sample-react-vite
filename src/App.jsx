@@ -8,7 +8,7 @@ function App() {
 
   return (
     <main className="app">
-      <h1>Sample React + Vite</h1>
+      <h1>Sample React + Vite For Cpanel check</h1>
       <p className="tagline">
         Deployed to cPanel automatically on every push to <code>main</code>.
       </p>
