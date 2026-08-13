@@ -1,0 +1,883 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Push to cPanel</title>
+<style>
+  :root {
+    --bg:        #F2F5F7;
+    --surface:   #FFFFFF;
+    --surface-2: #E9EEF2;
+    --ink:       #0F1720;
+    --muted:     #56646F;
+    --rule:      #D5DEE4;
+    --accent:    #17608E;
+    --accent-dim:#E2ECF3;
+    --warn:      #9A5B0C;
+    --warn-dim:  #FAF0DF;
+    --warn-rule: #E0B778;
+    --ok:        #1D6748;
+    --ok-dim:    #E4F1EA;
+    --code-bg:   #10181F;
+    --code-ink:  #D6E0E8;
+
+    --mono: ui-monospace, "Cascadia Code", "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+    --sans: "Segoe UI", ui-sans-serif, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:        #0C1216;
+      --surface:   #131C22;
+      --surface-2: #1A252D;
+      --ink:       #DFE7ED;
+      --muted:     #8EA0AD;
+      --rule:      #26333C;
+      --accent:    #6BB2DC;
+      --accent-dim:#16242E;
+      --warn:      #DFA45B;
+      --warn-dim:  #241B0F;
+      --warn-rule: #6A4C22;
+      --ok:        #58B98E;
+      --ok-dim:    #10241C;
+      --code-bg:   #080D11;
+      --code-ink:  #C8D4DD;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg:        #0C1216;
+    --surface:   #131C22;
+    --surface-2: #1A252D;
+    --ink:       #DFE7ED;
+    --muted:     #8EA0AD;
+    --rule:      #26333C;
+    --accent:    #6BB2DC;
+    --accent-dim:#16242E;
+    --warn:      #DFA45B;
+    --warn-dim:  #241B0F;
+    --warn-rule: #6A4C22;
+    --ok:        #58B98E;
+    --ok-dim:    #10241C;
+    --code-bg:   #080D11;
+    --code-ink:  #C8D4DD;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem 6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
+  }
+
+  /* ---------- masthead ---------- */
+
+  .masthead { display: flex; flex-direction: column; gap: 1.25rem; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0;
+  }
+
+  h1 {
+    font-size: clamp(2.1rem, 5.5vw, 3.1rem);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  .lede {
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 62ch;
+    margin: 0;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 0.75rem;
+  }
+
+  .fact { background: var(--surface); padding: 0.9rem 1.1rem; }
+
+  .fact dt {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 0.3rem;
+  }
+
+  .fact dd {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.86rem;
+    word-break: break-all;
+  }
+
+  .fact a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--rule); }
+  .fact a:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- sections ---------- */
+
+  section { display: flex; flex-direction: column; gap: 1.25rem; }
+
+  h2 {
+    font-size: 1.55rem;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+    margin: 0;
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--ink);
+    text-wrap: balance;
+  }
+
+  h2 .part {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.35rem;
+    font-weight: 400;
+  }
+
+  h3 {
+    font-size: 1.02rem;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.005em;
+  }
+
+  p { margin: 0; max-width: 68ch; }
+
+  /* ---------- flow diagram ---------- */
+
+  .flow-scroll { overflow-x: auto; padding-bottom: 0.4rem; }
+
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0.55rem;
+    min-width: 40rem;
+  }
+
+  .flow-node {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--accent);
+    border-radius: 3px;
+    padding: 0.85rem 0.95rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .flow-node.local  { border-top-color: var(--muted); }
+  .flow-node.server { border-top-color: var(--ok); }
+
+  .flow-where {
+    font-family: var(--mono);
+    font-size: 0.63rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .flow-what { font-weight: 700; font-size: 0.92rem; line-height: 1.3; }
+  .flow-how { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); line-height: 1.45; }
+
+  .flow-arrow {
+    align-self: center;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    flex: 0 0 auto;
+  }
+
+  /* ---------- numbered steps ---------- */
+
+  .steps { display: flex; flex-direction: column; gap: 1.4rem; }
+
+  .step {
+    display: grid;
+    grid-template-columns: 2.6rem 1fr;
+    gap: 0 1rem;
+    align-items: start;
+  }
+
+  .step-n {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border-radius: 3px;
+    text-align: center;
+    padding: 0.25rem 0;
+    letter-spacing: 0.02em;
+  }
+
+  .step-body { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+
+  /* ---------- code ---------- */
+
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 4px;
+    padding: 0.9rem 1.05rem;
+    overflow-x: auto;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    tab-size: 2;
+  }
+
+  pre .c { color: #7C93A3; }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--surface-2);
+    padding: 0.12em 0.36em;
+    border-radius: 3px;
+    word-break: break-word;
+  }
+
+  pre code { background: none; padding: 0; font-size: inherit; }
+
+  /* ---------- callouts ---------- */
+
+  .note {
+    border-left: 3px solid var(--warn-rule);
+    background: var(--warn-dim);
+    padding: 0.85rem 1.1rem;
+    border-radius: 0 3px 3px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .note-label {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--warn);
+    font-weight: 700;
+  }
+
+  .note p { max-width: 64ch; }
+
+  .note.good { border-left-color: var(--ok); background: var(--ok-dim); }
+  .note.good .note-label { color: var(--ok); }
+
+  /* ---------- tables ---------- */
+
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--surface);
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.88rem;
+    min-width: 34rem;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+
+  thead th {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+
+  td.k { font-family: var(--mono); font-size: 0.82rem; white-space: nowrap; font-weight: 600; }
+  td.v { font-family: var(--mono); font-size: 0.82rem; word-break: break-all; }
+
+  /* ---------- field list ---------- */
+
+  .fields { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+
+  .field {
+    display: grid;
+    grid-template-columns: minmax(8rem, 12rem) 1fr;
+    gap: 0 1rem;
+    padding: 0.7rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .field:last-child { border-bottom: none; }
+  .field-name { font-family: var(--mono); font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  .field-val { font-family: var(--mono); font-size: 0.82rem; word-break: break-word; }
+
+  ul { margin: 0; padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.4rem; max-width: 66ch; }
+  li::marker { color: var(--muted); }
+
+  a { color: var(--accent); }
+
+  strong { font-weight: 700; }
+
+  hr { border: none; border-top: 1px solid var(--rule); margin: 0; }
+
+  .footer {
+    font-size: 0.85rem;
+    color: var(--muted);
+    border-top: 1px solid var(--rule);
+    padding-top: 1.25rem;
+  }
+
+  @media (max-width: 34rem) {
+    .step { grid-template-columns: 1fr; gap: 0.5rem; }
+    .step-n { justify-self: start; padding: 0.15rem 0.6rem; }
+    .field { grid-template-columns: 1fr; gap: 0.2rem; }
+  }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Deployment guide</p>
+    <h1>Push to cPanel</h1>
+    <p class="lede">
+      How a React&nbsp;+&nbsp;Vite site builds on GitHub and deploys itself to cPanel shared
+      hosting on every push â€” with no build step on the server, and no logging in to deploy.
+    </p>
+
+    <dl class="facts">
+      <div class="fact">
+        <dt>Live site</dt>
+        <dd><a href="https://olympicday.in/sample/">olympicday.in/sample/</a></dd>
+      </div>
+      <div class="fact">
+        <dt>Repository</dt>
+        <dd><a href="https://github.com/jetheesh-live/sample-react-vite">jetheesh-live/sample-react-vite</a></dd>
+      </div>
+      <div class="fact">
+        <dt>Host</dt>
+        <dd>Hostycare&nbsp;/ cPanel</dd>
+      </div>
+      <div class="fact">
+        <dt>Server path</dt>
+        <dd>public_html/sample</dd>
+      </div>
+    </dl>
+  </header>
+
+  <section>
+    <h2>How it works</h2>
+    <p>
+      The build happens on a GitHub runner, not on your server. cPanel only ever receives
+      finished static files, so shared hosting needs no Node.js, no npm, and no build tooling
+      of its own.
+    </p>
+
+    <div class="flow-scroll">
+      <div class="flow">
+        <div class="flow-node local">
+          <span class="flow-where">Your machine</span>
+          <span class="flow-what">Edit and push</span>
+          <span class="flow-how">git push origin main</span>
+        </div>
+        <span class="flow-arrow" aria-hidden="true">â†’</span>
+        <div class="flow-node">
+          <span class="flow-where">GitHub Actions</span>
+          <span class="flow-what">Install and build</span>
+          <span class="flow-how">npm ci<br>npm run build â†’ dist/</span>
+        </div>
+        <span class="flow-arrow" aria-hidden="true">â†’</span>
+        <div class="flow-node">
+          <span class="flow-where">GitHub Actions</span>
+          <span class="flow-what">Upload over FTPS</span>
+          <span class="flow-how">dist/ â†’ FTP root</span>
+        </div>
+        <span class="flow-arrow" aria-hidden="true">â†’</span>
+        <div class="flow-node server">
+          <span class="flow-where">cPanel server</span>
+          <span class="flow-what">Serves the site</span>
+          <span class="flow-how">public_html/sample</span>
+        </div>
+      </div>
+    </div>
+
+    <p>
+      Deploys are also triggerable by hand from the repository's <strong>Actions</strong> tab,
+      which covers the case where you would rather push the button yourself than push code.
+    </p>
+  </section>
+
+  <section>
+    <h2><span class="part">Part 1 of 4</span>Set up the project</h2>
+
+    <div class="steps">
+
+      <div class="step">
+        <span class="step-n">01</span>
+        <div class="step-body">
+          <h3>Create the app</h3>
+          <pre><code>npm create vite@latest sample-react-vite -- --template react
+cd sample-react-vite
+npm install</code></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-n">02</span>
+        <div class="step-body">
+          <h3>Set the base path</h3>
+          <p>
+            The site lives in a subfolder, so every asset URL must be prefixed with
+            <code>/sample/</code>. Without this, the page loads but the CSS and JavaScript
+            404 and you get a blank screen.
+          </p>
+          <pre><code><span class="c">// vite.config.js</span>
+export default defineConfig({
+  base: '/sample/',
+  plugins: [react()],
+})</code></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-n">03</span>
+        <div class="step-body">
+          <h3>Add SPA routing rules</h3>
+          <p>
+            Create <code>public/.htaccess</code>. Anything in <code>public/</code> is copied
+            into <code>dist/</code> untouched, so it ships with the build. This makes deep
+            links work, and stops the browser caching a stale <code>index.html</code> after a deploy.
+          </p>
+          <pre><code>&lt;IfModule mod_rewrite.c&gt;
+  RewriteEngine On
+  RewriteBase /sample/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /sample/index.html [L]
+&lt;/IfModule&gt;
+
+&lt;IfModule mod_headers.c&gt;
+  &lt;FilesMatch "index\.html$"&gt;
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  &lt;/FilesMatch&gt;
+&lt;/IfModule&gt;</code></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-n">04</span>
+        <div class="step-body">
+          <h3>Add the workflow</h3>
+          <p>Create <code>.github/workflows/deploy.yml</code>:</p>
+          <pre><code>name: Build and deploy to cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cpanel
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Deploy dist/ to cPanel over FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./dist/
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}</code></pre>
+          <p>
+            <code>workflow_dispatch</code> is what puts the manual <strong>Run workflow</strong>
+            button in the Actions tab. <code>concurrency</code> stops two deploys writing to the
+            same directory at once.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-n">05</span>
+        <div class="step-body">
+          <h3>Push it to GitHub</h3>
+          <p>
+            Create an empty repository at <a href="https://github.com/new">github.com/new</a> â€”
+            no README, no <code>.gitignore</code>, no license, or the first push will conflict.
+            Then:
+          </p>
+          <pre><code>git init -b main
+git add -A
+git commit -m "Initial commit"
+git remote add origin git@github.com:USER/REPO.git
+git push -u origin main</code></pre>
+          <div class="note">
+            <span class="note-label">Authentication</span>
+            <p>
+              GitHub has not accepted account passwords for git operations since 2021. Use an
+              SSH key, or a Personal Access Token in place of the password. An SSH key can push
+              but cannot <em>create</em> a repository â€” that needs the web UI or a token.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="part">Part 2 of 4</span>Set up cPanel</h2>
+    <p>
+      This is the part with the traps. Both of the mistakes below produce a
+      <strong>green, successful workflow</strong> and a site that is nowhere to be found, which
+      makes them expensive to diagnose.
+    </p>
+
+    <div class="steps">
+
+      <div class="step">
+        <span class="step-n">01</span>
+        <div class="step-body">
+          <h3>Create the target folder first</h3>
+          <p>
+            In cPanel, open <strong>File Manager</strong>, go into <code>public_html</code>, and
+            create a folder named <code>sample</code>. Do this before creating the FTP account â€”
+            the account creation form can reject a directory that does not exist yet.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-n">02</span>
+        <div class="step-body">
+          <h3>Create a dedicated FTP account</h3>
+          <p>Go to <strong>Files â†’ FTP Accounts</strong> and fill in the form:</p>
+
+          <div class="fields">
+            <div class="field"><span class="field-name">Log In</span><span class="field-val">reactDeploy</span></div>
+            <div class="field"><span class="field-name">Domain</span><span class="field-val">olympicday.in</span></div>
+            <div class="field"><span class="field-name">Password</span><span class="field-val">use Password Generator â€” copy it before saving</span></div>
+            <div class="field"><span class="field-name">Directory</span><span class="field-val">public_html/sample</span></div>
+            <div class="field"><span class="field-name">Quota</span><span class="field-val">Unlimited</span></div>
+          </div>
+
+          <div class="note">
+            <span class="note-label">Trap 1 â€” the Directory field overwrites itself</span>
+            <p>
+              Typing the login name auto-fills <strong>Directory</strong> with that same name, so
+              you silently get <code>/home/user/reactDeploy</code> â€” a folder outside
+              <code>public_html</code> that the web server never serves. Fill in Directory
+              <em>last</em>, and re-read it once more before clicking Create.
+            </p>
+            <p>
+              cPanel cannot change an FTP account's directory after creation. The Actions menu
+              offers only Change Password, Change Quota, Delete, and Configure FTP Client. If you
+              get it wrong, delete the account and make a new one.
+            </p>
+          </div>
+
+          <p>
+            Use a dedicated account rather than your main cPanel login. The deploy then has write
+            access to exactly one folder, so a mistake in the workflow cannot touch the rest of
+            your hosting.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="part">Part 3 of 4</span>Add the GitHub secrets</h2>
+
+    <p>
+      Go to <strong>Settings â†’ Secrets and variables â†’ Actions</strong>, confirm you are on the
+      <strong>Secrets</strong> tab under the <strong>Repository secrets</strong> heading, and add
+      four entries with <strong>New repository secret</strong>. Names are case-sensitive.
+    </p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Value</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="k">FTP_SERVER</td>
+            <td class="v">server17213-10344.hostycare.online</td>
+            <td>Hostname only. No <code>ftp://</code>, no port, no trailing slash.</td>
+          </tr>
+          <tr>
+            <td class="k">FTP_USERNAME</td>
+            <td class="v">reactDeploy@olympicday.in</td>
+            <td>The full address cPanel generated, including the domain.</td>
+          </tr>
+          <tr>
+            <td class="k">FTP_PASSWORD</td>
+            <td class="v">the generated password</td>
+            <td>Paste it. No quotes, no trailing space.</td>
+          </tr>
+          <tr>
+            <td class="k">FTP_SERVER_DIR</td>
+            <td class="v">./</td>
+            <td>Two characters. See the trap below.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <span class="note-label">Trap 2 â€” the server directory is <code>./</code>, not the full path</span>
+      <p>
+        cPanel jails a sub-FTP account to its configured directory. Once
+        <code>reactDeploy@olympicday.in</code> logs in, the FTP root <em>is</em>
+        <code>public_html/sample</code> â€” the account cannot see or reach anything above it.
+      </p>
+      <p>
+        Setting <code>FTP_SERVER_DIR</code> to <code>/public_html/sample/</code> would therefore
+        try to create that path again <em>inside</em> the folder. The correct value is
+        <code>./</code>.
+      </p>
+    </div>
+
+    <div class="note">
+      <span class="note-label">Trap 3 â€” three pages accept secrets, one of them works</span>
+      <p>
+        <strong>Codespaces</strong> secrets sit directly beside Actions secrets and look
+        identical, but workflows cannot read them. Account-level settings pages will also happily
+        accept values that do nothing for the repository. Go to the repository's own settings and
+        confirm the page shows a <strong>Repository secrets</strong> heading before typing.
+      </p>
+    </div>
+
+    <h3>Fail fast when a secret is missing</h3>
+    <p>
+      Without this guard, a missing secret surfaces as
+      <code>Error: Input required and not supplied: server</code> â€” which names only the first
+      missing input and reads like an internal fault. This step names all of them:
+    </p>
+    <pre><code>- name: Check deploy secrets are present
+  env:
+    FTP_SERVER: ${{ secrets.FTP_SERVER }}
+    FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+    FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+  run: |
+    missing=""
+    for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD FTP_SERVER_DIR; do
+      if [ -z "${!name}" ]; then missing="$missing $name"; fi
+    done
+    if [ -n "$missing" ]; then
+      echo "::error::Missing repository secrets:$missing"
+      exit 1
+    fi</code></pre>
+  </section>
+
+  <section>
+    <h2><span class="part">Part 4 of 4</span>Deploy and verify</h2>
+
+    <div class="steps">
+
+      <div class="step">
+        <span class="step-n">01</span>
+        <div class="step-body">
+          <h3>Run the workflow</h3>
+          <p>
+            Open <strong>Actions â†’ Build and deploy to cPanel â†’ Run workflow â–¾ â†’ Run workflow</strong>.
+            Wait a few seconds and refresh â€” new runs do not always appear immediately.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-n">02</span>
+        <div class="step-body">
+          <h3>Check more than the homepage</h3>
+          <p>
+            A 200 on <code>index.html</code> does not prove the deploy is sound. Four checks
+            cover the ways it can be subtly broken:
+          </p>
+          <pre><code><span class="c"># 1. the page itself</span>
+curl -I https://olympicday.in/sample/
+
+<span class="c"># 2. an asset â€” proves the base path is right</span>
+curl -I https://olympicday.in/sample/assets/index-XXXX.js
+
+<span class="c"># 3. a deep route â€” proves .htaccess is working</span>
+curl -I https://olympicday.in/sample/some/deep/route
+
+<span class="c"># 4. the domain root â€” proves you didn't overwrite the main site</span>
+curl -I https://olympicday.in/</code></pre>
+          <p>
+            Compare the asset's byte count against the local build output. Matching sizes confirm
+            you are looking at the build you think you are, not a cached copy.
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="note good">
+      <span class="note-label">Done</span>
+      <p>
+        From here, <code>git push</code> is the entire deploy process. The sample page prints its
+        build timestamp, so you can tell a fresh deploy from a cached page at a glance.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Troubleshooting</h2>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Workflow fails: <code>Input required and not supplied: server</code></td>
+            <td>The workflow cannot see <code>FTP_SERVER</code></td>
+            <td>Check it is a repository secret, not a Codespaces or account-level one, and that the name matches exactly</td>
+          </tr>
+          <tr>
+            <td>Workflow green, but the URL 404s</td>
+            <td>FTP account is jailed outside <code>public_html</code></td>
+            <td>Check the account's path in FTP Accounts. If it is not <code>public_html/sample</code>, delete and recreate it</td>
+          </tr>
+          <tr>
+            <td>Page loads blank, console shows 404s for JS and CSS</td>
+            <td><code>base</code> does not match the deploy folder</td>
+            <td>Set <code>base: '/sample/'</code> in <code>vite.config.js</code> and rebuild</td>
+          </tr>
+          <tr>
+            <td>Homepage works, deep links 404</td>
+            <td><code>.htaccess</code> missing or wrong <code>RewriteBase</code></td>
+            <td>Confirm it is in <code>public/</code> so it ships in <code>dist/</code>, and that <code>RewriteBase</code> matches the folder</td>
+          </tr>
+          <tr>
+            <td>Old version still showing after a deploy</td>
+            <td><code>index.html</code> cached by the browser or host</td>
+            <td>The <code>Cache-Control</code> block in <code>.htaccess</code> prevents this; hard-reload once to clear what is already cached</td>
+          </tr>
+          <tr>
+            <td>Deploy fails on authentication</td>
+            <td>Username is missing the domain part</td>
+            <td>Use the full <code>user@domain.tld</code> form exactly as cPanel shows it</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Changing the deploy path</h2>
+    <p>
+      Three things encode the location and they must move together, or the site half-works in
+      ways that look like unrelated bugs:
+    </p>
+    <ul>
+      <li><code>base</code> in <code>vite.config.js</code> â€” the public URL prefix</li>
+      <li><code>RewriteBase</code> and the <code>RewriteRule</code> target in <code>public/.htaccess</code></li>
+      <li>The FTP account's directory in cPanel â€” recreate the account, since it cannot be edited</li>
+    </ul>
+    <p>
+      To serve from the domain root instead, set <code>base</code> and <code>RewriteBase</code> to
+      <code>/</code> and point the FTP account at <code>public_html</code>.
+      <code>FTP_SERVER_DIR</code> stays <code>./</code> either way, because it is always relative
+      to wherever the account is jailed.
+    </p>
+  </section>
+
+  <section>
+    <h2>Security notes</h2>
+    <ul>
+      <li>
+        Use a scoped FTP account, never the main cPanel login. The main account's credentials
+        would give a workflow write access to your entire hosting account.
+      </li>
+      <li>
+        Credentials belong in GitHub Secrets, never in a committed file. Secrets are write-only â€”
+        GitHub will never display a stored value back to you, only let you overwrite it.
+      </li>
+      <li>
+        Rotate any password that has been pasted into a chat, a ticket, or an email. Once it has
+        been transmitted in plaintext, treat it as compromised.
+      </li>
+      <li>
+        <code>protocol: ftps</code> encrypts the transfer. Plain <code>ftp</code> would send the
+        password in the clear on every deploy.
+      </li>
+    </ul>
+  </section>
+
+  <p class="footer">
+    Written against the working setup at
+    <a href="https://github.com/jetheesh-live/sample-react-vite">jetheesh-live/sample-react-vite</a>,
+    deploying to olympicday.in/sample/ â€” verified end to end, 13 August 2026.
+  </p>
+
+</div>
+
+</body>
+</html>
+
